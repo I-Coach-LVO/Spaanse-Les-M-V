@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spaanse Les · Geslacht (M/V)</title>
+  <style>
+    :root{
+      --bg-1:#ffffff;
+      --bg-2:#f6f7fb;
+      --txt:#1f2937;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --accent:#0f172a;
+      --ok:#059669;
+      --ok-soft:#d1fae5;
+      --warn:#e11d48;
+      --warn-soft:#ffe4e6;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background: linear-gradient(to bottom,var(--bg-1),var(--bg-2));
+      color:var(--txt);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    .container{max-width:1024px;margin:0 auto;padding:24px}
+    h1{margin:0 0 4px 0;font-size:28px;line-height:1.2}
+    p{margin:8px 0}
+    .row{display:flex;gap:12px;align-items:center}
+    .between{justify-content:space-between}
+    .score-badge{
+      display:inline-block;padding:4px 10px;border-radius:8px;
+      background:var(--accent);color:#fff;font-weight:600
+    }
+    .progress{height:8px;width:100%;background:#e5e7eb;border-radius:999px;overflow:hidden}
+    .progress > div{height:100%;background:var(--accent);width:0%}
+    .controls{display:flex;gap:12px;align-items:center;margin:16px 0}
+    select,button{
+      border:1px solid var(--border);background:#fff;border-radius:12px;
+      padding:8px 12px;font-size:14px;cursor:pointer
+    }
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    ul.cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:16px}
+    @media(min-width:760px){ul.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .card{
+      background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;
+      box-shadow:0 1px 2px rgba(0,0,0,.04)
+    }
+    .card.ok{border-color:#34d399}
+    .card.wrong{border-color:#fb7185;background: #fff5f6}
+    .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .word{font-size:22px;font-weight:700;letter-spacing:.3px}
+    .hint{font-size:12px;color:var(--muted)}
+    .btns{display:flex;gap:10px}
+    .btn{
+      padding:10px 16px;border:1px solid var(--border);border-radius:12px;background:#fff;
+      font-weight:700;min-width:56px;text-align:center
+    }
+    .btn:hover{background:#f3f4f6}
+    .btn.pick-wrong{background:var(--warn-soft);color:#9f1239;border-color:#fecdd3}
+    .btn.pick-right{background:var(--ok);color:#fff;border-color:var(--ok)}
+    .plus{margin-left:auto;color:#065f46;font-size:13px}
+    .legend{font-size:14px;color:var(--muted);margin-top:18px}
+    .footer{margin-top:28px;font-size:14px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="row between" style="margin-bottom:18px">
+      <div>
+        <h1>Spaanse les · Geslacht (M/V)</h1>
+        <p class="hint">Klik bij elk woord op <strong>M</strong> (mannelijk) of <strong>V</strong> (vrouwelijk). Elk goed antwoord = 1 punt.</p>
+      </div>
+      <div class="row" style="gap:8px">
+        <div class="hint">Score:</div>
+        <div class="score-badge" id="score">0</div>
+        <div class="hint">/ <span id="total">0</span></div>
+      </div>
+    </header>
+
+    <div>
+      <div class="progress"><div id="progressbar"></div></div>
+      <div class="hint" style="margin-top:6px">Voortgang: <span id="progtext">0%</span></div>
+    </div>
+
+    <div class="controls">
+      <label class="hint" for="countSel">Aantal woorden:</label>
+      <select id="countSel">
+        <option>8</option>
+        <option>10</option>
+        <option selected>12</option>
+        <option>15</option>
+        <option>20</option>
+      </select>
+      <button class="primary" id="btnNew">Nieuwe set</button>
+      <button id="btnReset">Reset ronde</button>
+    </div>
+
+    <ul class="cards" id="cards"></ul>
+
+    <div class="footer">
+      Legenda: <b>M</b> = masculino (mannelijk), <b>V</b> = femenino (vrouwelijk).<br/>
+      Uitzonderingen zitten in de set (bv. <i>mano</i> is vrouwelijk, <i>mapa</i> is mannelijk). Dit maakt het oefenen realistischer.
+    </div>
+  </div>
+
+  <script>
+    const POOL = [
+      { w: "libro", g: "M" },
+      { w: "mesa", g: "V" },
+      { w: "coche", g: "M" },
+      { w: "casa", g: "V" },
+      { w: "perro", g: "M" },
+      { w: "gata", g: "V" },
+      { w: "gato", g: "M" },
+      { w: "flor", g: "V" },
+      { w: "árbol", g: "M" },
+      { w: "silla", g: "V" },
+      { w: "zapato", g: "M" },
+      { w: "camisa", g: "V" },
+      { w: "hombre", g: "M" },
+      { w: "mujer", g: "V" },
+      { w: "vino", g: "M" },
+      { w: "leche", g: "V" },
+      { w: "sol", g: "M" },
+      { w: "luna", g: "V" },
+      { w: "papel", g: "M" },
+      { w: "sangre", g: "V" },
+      { w: "corazón", g: "M" },
+      { w: "noche", g: "V" },
+      { w: "café", g: "M" },
+      { w: "ciudad", g: "V" },
+      { w: "mar", g: "M" },
+      { w: "mano", g: "V" },
+      { w: "mapa", g: "M" },
+      { w: "problema", g: "M" },
+      { w: "tema", g: "M" },
+      { w: "foto", g: "V" },
+      { w: "radio", g: "V" },
+      { w: "agua", g: "V" },
+      { w: "idioma", g: "M" },
+      { w: "clase", g: "V" },
+      { w: "reloj", g: "M" },
+      { w: "pared", g: "V" },
+      { w: "cuchillo", g: "M" },
+      { w: "suerte", g: "V" },
+      { w: "tren", g: "M" },
+      { w: "llave", g: "V" }
+    ];
+
+    // State
+    let count = 12;
+    let current = [];
+    let done = {};     // id -> true when correct
+    let picks = {};    // id -> "M"|"V"|null
+    let score = 0;
+
+    // Elements
+    const cardsEl = document.getElementById("cards");
+    const scoreEl = document.getElementById("score");
+    const totalEl = document.getElementById("total");
+    const progbarEl = document.getElementById("progressbar");
+    const progtextEl = document.getElementById("progtext");
+    const selEl = document.getElementById("countSel");
+    const btnNew = document.getElementById("btnNew");
+    const btnReset = document.getElementById("btnReset");
+
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+    function sample(arr,n){ return shuffle(arr).slice(0,n); }
+    function uid(prefix){ return prefix + "_" + Math.random().toString(36).slice(2,9); }
+
+    function newSet(){
+      current = sample(POOL, count).map((x, idx) => ({ id: uid(idx + "_" + x.w), ...x }));
+      done = {};
+      picks = {};
+      score = 0;
+      render();
+    }
+    function resetRound(){ // same set, clear choices
+      done = {};
+      picks = {};
+      score = 0;
+      render();
+    }
+
+    function handlePick(id, pick){
+      if(done[id]) return;
+      const item = current.find(x=>x.id===id);
+      if(!item) return;
+      picks[id] = pick;
+      if(pick === item.g){
+        score += 1;
+        done[id] = true;
+      }
+      renderCard(id); // partial rerender
+      renderHeader();
+    }
+
+    function progressPct(){
+      const total = current.length || 0;
+      const correct = Object.keys(done).length;
+      return total? Math.round((correct/total)*100) : 0;
+    }
+
+    function renderHeader(){
+      scoreEl.textContent = String(score);
+      totalEl.textContent = String(current.length);
+      const p = progressPct();
+      progbarEl.style.width = p + "%";
+      progtextEl.textContent = p + "%";
+    }
+
+    function cardHTML(item){
+      const picked = picks[item.id] || null;
+      const isDone = !!done[item.id];
+      const pickedWrong = picked && picked !== item.g;
+      const pickedRight = picked && picked === item.g;
+
+      const cardCls = "card " + (isDone ? "ok" : (pickedWrong? "wrong" : ""));
+
+      // Button classes
+      const mCls = "btn " + (isDone && item.g === "M" ? "pick-right" : (picked==="M" && item.g!=="M" ? "pick-wrong" : ""));
+      const vCls = "btn " + (isDone && item.g === "V" ? "pick-right" : (picked==="V" && item.g!=="V" ? "pick-wrong" : ""));
+
+      const hint = isDone ? "✔ juist" : (pickedWrong? "✖ probeer opnieuw" : "");
+
+      return `
+        <li id="card-${item.id}">
+          <div class="${cardCls}">
+            <div class="card-head">
+              <div class="word">${item.w}</div>
+              <div class="hint">${hint}</div>
+            </div>
+            <div class="row" style="gap:12px">
+              <button ${isDone ? "disabled": ""} class="${mCls}" data-act="pick" data-id="${item.id}" data-pick="M" title="Mannelijk (masculino)">M</button>
+              <button ${isDone ? "disabled": ""} class="${vCls}" data-act="pick" data-id="${item.id}" data-pick="V" title="Vrouwelijk (femenino)">V</button>
+              ${isDone ? `<span class="plus">+1 punt</span>` : ``}
+            </div>
+            ${(!isDone && pickedWrong) ? `<div class="hint" style="margin-top:8px">Tip: artikel is meestal <b>${item.g==="M"?"el":"la"}</b>.</div>`:""}
+          </div>
+        </li>
+      `;
+    }
+
+    function render(){
+      renderHeader();
+      cardsEl.innerHTML = current.map(cardHTML).join("");
+    }
+
+    function renderCard(id){
+      const item = current.find(x=>x.id===id);
+      if(!item) return;
+      const card = document.getElementById("card-"+id);
+      if(card) card.outerHTML = cardHTML(item);
+    }
+
+    // Event delegation for buttons
+    document.addEventListener("click", (e)=>{
+      const t = e.target;
+      if(!(t instanceof HTMLElement)) return;
+      const act = t.getAttribute("data-act");
+      if(act === "pick"){
+        const id = t.getAttribute("data-id");
+        const pick = t.getAttribute("data-pick");
+        if(id && (pick==="M" || pick==="V")){
+          handlePick(id, pick);
+        }
+      }
+    });
+
+    // Control elements
+    selEl.addEventListener("change", ()=>{
+      const val = parseInt(selEl.value,10);
+      count = isNaN(val) ? 12 : val;
+      newSet();
+    });
+    btnNew.addEventListener("click", newSet);
+    btnReset.addEventListener("click", resetRound);
+
+    // Init
+    newSet();
+  </script>
+</body>
+</html>
